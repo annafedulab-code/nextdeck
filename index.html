@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>넥스트덱 시연 프로토타입</title>
+<link rel="icon" href="img/nextdeck.ico" sizes="any">
+<link rel="icon" type="image/png" href="img/favicon-64.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE work tool, calm and exact: a coaching app shown live in a 5-minute demo
+   IDEA the judge's paper score sheet: black ink, red grading pen, yellow highlighter on quoted evidence
+   PICTURE the working editor + coach questions; on the report, a large score gauge with the red 70-point pass line
+   COLOUR white paper, ink #15171c band, grading red #d92d20, highlighter #ffe14d
+   TYPE Pretendard throughout, weights carry hierarchy
+   LAYOUT laptop: item list | editor | coach column; 720px: tabs on top, two columns; phone: one column, sticky diagnose bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#15171c,#eceef2);--mut:light-dark(#5b606b,#a3a8b3);--line:light-dark(#e3e5ea,#2a2e36);--pane:light-dark(#f6f7f9,#181b21);--red:light-dark(#d92d20,#ff6b5e);--hl:light-dark(#ffe14d,#6b5a00);--ok:light-dark(#0f7b4a,#4fd28f);--band:#15171c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{background:var(--band);color:#fff;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo i{width:22px;height:22px;border:3px solid #fff;border-radius:4px;position:relative;display:inline-block}
+.logo i::after{content:"";position:absolute;left:3px;top:6px;width:10px;height:5px;border-left:3px solid var(--red);border-bottom:3px solid var(--red);transform:rotate(-45deg)}
+nav{flex:1;min-width:0}
+.steps{list-style:none;margin:0;padding:0;display:flex;align-items:center}
+.steps li{display:flex}
+.steps .ln{flex:1;height:2px;background:#3a3e47;margin:0 8px;min-width:10px}
+.steps .ln.done{background:#3ddc84}
+.steps a{display:flex;align-items:center;gap:8px;color:#8a8f99;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;padding:6px 2px;min-height:44px;border-radius:8px}
+.steps a:hover{color:#fff}
+.steps .n{width:28px;height:28px;border-radius:50%;border:2px solid #4a4f5a;display:grid;place-items:center;font-size:13px;flex:none}
+.steps a.done{color:#c9ccd3}.steps a.done .n{background:#3ddc84;border-color:#3ddc84;color:#0b2a17}
+.steps a.on{color:#fff}.steps a.on .n{background:#fff;border-color:#fff;color:#15171c}
+@media(max-width:860px){.top nav{order:3;flex-basis:100%}.steps{align-items:flex-start}.steps a{flex-direction:column;gap:4px;font-size:12px;white-space:normal;text-align:center;line-height:1.25;padding:2px 0;min-height:0}.steps li:not(.ln){max-width:74px}.steps .ln{margin:14px 2px 0;min-width:6px}}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:#c9ccd3}
+.who button{background:none;border:1px solid #4a4f5a;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
+.free{background:#fff;color:#15171c;border-radius:20px;padding:4px 12px;font-weight:700;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);padding:8px max(4vw,16px);border-bottom:1px solid var(--line)}
+main{padding:clamp(20px,3vw,36px) max(4vw,16px) 120px;max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0}
+h3{font-size:16px;margin:0}
+.sub{color:var(--mut);margin:0 0 22px}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 18px;font-weight:700;min-height:44px}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* write */
+.write{display:grid;grid-template-columns:210px minmax(0,1fr) minmax(0,360px);gap:24px;align-items:start}
+.items{display:flex;flex-direction:column;gap:6px;position:sticky;top:12px}
+.it{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}
+.it b{font-size:15px}.it small{color:var(--mut);font-size:13px;grid-column:1/-1}
+.it.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.it .sc{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ed h2{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.ed h2 span{font-size:15px;color:var(--mut);font-weight:600}
+.crit{list-style:none;padding:0;margin:12px 0 14px;display:flex;flex-wrap:wrap;gap:6px}
+.crit li{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:4px 10px;background:var(--pane)}
+.crit li b{color:var(--red)}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);font-size:16px;line-height:1.7;resize:vertical}
+#body{min-height:300px;background:linear-gradient(var(--bg),var(--bg)) padding-box,repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+.coach{background:var(--pane);border-radius:14px;padding:18px}
+.coach>p{font-size:14px;color:var(--mut);margin:4px 0 14px}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q:first-of-type{border-top:0;padding-top:4px}
+.q h3{font-weight:700;margin-bottom:8px;line-height:1.45}
+.q h3 em{font-style:normal;color:var(--red);margin-right:4px}
+.q textarea{min-height:76px;font-size:15px;padding:10px}
+.q .row{display:flex;justify-content:flex-end;margin-top:6px}
+.q .row button{padding:8px 14px;min-height:40px;font-size:14px}
+.bub{margin-top:8px;font-size:14px;border-radius:10px;padding:10px 12px;background:var(--bg);border-left:4px solid var(--red)}
+.bub.ok{border-left-color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,16px) max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 18px;z-index:5}
+.bar .last{margin-right:auto;font-size:14px;color:var(--mut)}
+.bar .last b{color:var(--ink);font-size:18px}
+.bar [hidden]{display:none}
+@media(max-width:600px){.bar .last{display:none}.bar .btn{flex:1 1 auto;padding:10px 8px;font-size:14px}}
+/* rubric */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:28px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;background:var(--bg);display:flex;flex-direction:column;gap:6px;min-height:150px}
+.card.on{border:2px solid var(--ink)}
+.card small{color:var(--mut);font-size:13px}
+.tag{align-self:flex-start;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:var(--pane);color:var(--mut)}
+.card.on .tag{background:var(--ink);color:var(--bg)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* report */
+.rep{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.gauge{border:1px solid var(--line);border-radius:16px;padding:20px;text-align:center}
+.gauge svg{width:100%;max-width:340px;display:block;margin:0 auto}
+.tot{font-size:clamp(56px,8vw,76px);font-weight:800;line-height:1;letter-spacing:-.03em;margin-top:-58px;font-variant-numeric:tabular-nums}
+.tot small{font-size:20px;color:var(--mut);font-weight:600}
+.verdict{margin:12px 0 4px;font-weight:700;font-size:17px}
+.verdict.no{color:var(--red)}.verdict.yes{color:var(--ok)}
+.delta{font-size:14px;color:var(--mut)}
+.rows{display:flex;flex-direction:column;gap:14px}
+.r{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 64px;gap:12px;align-items:center}
+.r .trk{height:22px;background:var(--pane);border-radius:4px;position:relative;overflow:hidden}
+.r .fill{height:100%;background:var(--ink);border-radius:4px}
+.r .trk::after{content:"";position:absolute;left:70%;top:0;bottom:0;border-left:2px dashed var(--red)}
+.r .v{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.leg{font-size:13px;color:var(--mut);margin-top:8px}
+.leg i{display:inline-block;width:14px;border-top:2px dashed var(--red);vertical-align:middle;margin-right:4px}
+.pri{margin:30px 0 10px}
+.pl{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.pl li{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pl .lost{color:var(--red);font-weight:800;font-size:22px}
+.pl .btn{align-self:flex-start;margin-top:auto;padding:8px 14px;min-height:40px;font-size:14px}
+mark{background:var(--hl);color:inherit;padding:0 2px}
+.hint{font-size:14px;color:var(--mut)}
+.ded{margin-top:26px}
+.ded details{border-top:1px solid var(--line);padding:12px 0}
+.ded summary{cursor:pointer;font-weight:700;display:flex;justify-content:space-between;gap:12px;min-height:32px;align-items:center}
+.ded ul{margin:10px 0 0;padding-left:18px}
+.ded li{margin-bottom:10px}
+.hist{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
+.hist span{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--mut)}
+/* plans */
+.wall{background:var(--red);color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:22px}
+.wall h2{color:#fff}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.plan{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.plan.hot{border:2px solid var(--ink)}
+.price{font-size:28px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.price small{font-size:14px;color:var(--mut);font-weight:600}
+.plan ul{margin:0;padding-left:18px;font-size:14px}
+.plan .btn{margin-top:auto}
+.foot{margin-top:36px;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.box{background:var(--bg);border-radius:16px;padding:24px;width:min(420px,100%)}
+.box label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
+.box input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;background:var(--bg)}
+.box .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:1100px){.write{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.items{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;position:static}.it{flex:1 1 150px}}
+@media(max-width:820px){.rep{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.write{grid-template-columns:minmax(0,1fr)}.r{grid-template-columns:minmax(0,1fr) 56px}.r .trk{grid-column:1/-1;grid-row:2}#uname{display:none}}
+/* pitch (A3) */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px;align-items:start}
+.stage{position:relative;aspect-ratio:16/9;background:#0c0d10;border-radius:16px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;z-index:2}
+.hud span{background:rgb(12 13 16/.78);color:#fff;border-radius:8px;padding:6px 11px;font-size:14px;font-weight:600;white-space:nowrap}
+.hud span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a8f99;margin-right:7px;vertical-align:1px}
+.hud .good::before{background:#3ddc84}.hud .bad::before{background:#ff5a4e}.hud .rec::before{background:#ff5a4e;animation:blink 1s infinite}
+#h-time{margin-left:auto;font-variant-numeric:tabular-nums}
+@keyframes blink{50%{opacity:.2}}
+.idle{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center;color:#c9ccd3;padding:20px}
+.idle b{color:#fff;font-size:20px}
+.idle[hidden]{display:none}
+.cue{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:800;font-size:clamp(16px,2.2vw,22px);border-radius:12px;padding:10px 20px;display:none;z-index:4;text-align:center;max-width:92%;box-shadow:0 6px 18px rgb(0 0 0/.35)}
+.cue.go{background:#12a150}
+.live{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.m{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:baseline}
+.m span{font-size:14px;color:var(--mut)}
+.m b{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m .trk{grid-column:1/-1;height:8px;background:var(--pane);border-radius:4px;overflow:hidden}
+.m .fill{height:100%;background:var(--ink);border-radius:4px}
+.live select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.btns{display:grid;gap:8px}
+.btns .btn{width:100%}
+.btn.ana{background:var(--pane);color:var(--mut)}.btn.ana.go{background:var(--ok);color:#fff}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mgrid .m b{font-size:18px}
+.tx{font-size:14px;background:var(--pane);border-radius:10px;padding:10px 12px;min-height:64px;color:var(--mut);line-height:1.5}
+.pload{position:absolute;inset:0;background:rgb(12 13 16/.86);color:#fff;display:grid;place-content:center;justify-items:center;gap:12px;z-index:3}
+.pload[hidden]{display:none}
+.pload b{font-size:22px}
+.pload ol{margin:0;padding-left:20px;color:#8a8f99;font-size:15px}
+.pload li.on{color:#fff}.pload li.ok{color:#3ddc84}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #3a3e47;border-top-color:#3ddc84;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.gr{font-size:13px;font-weight:700;border-radius:20px;padding:2px 9px;white-space:nowrap;background:var(--pane)}
+.g-a{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.g-c{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.g-n{background:none;color:var(--mut)}
+.okc{color:var(--ok)}.noc{color:var(--red)}
+.trans{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.trans summary{cursor:pointer;font-weight:700;min-height:32px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:30px}
+.sc1{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.sc1>span{font-size:14px;color:var(--mut)}.sc1 b{font-size:44px;line-height:1;font-weight:800}.sc1 b small{font-size:16px;color:var(--mut)}.sc1 em{font-style:normal;font-weight:700}
+@media(max-width:600px){.stage{aspect-ratio:3/4}}
+.prep{margin-top:34px;border-top:2px solid var(--ink);padding-top:24px}
+.score{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 28px;margin:6px 0 20px}
+.score .big{font-size:clamp(56px,8vw,80px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.score .big small{font-size:20px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+.k{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.k span{display:block;font-size:14px;color:var(--mut)}
+.k b{font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k small{display:block;font-size:13px;color:var(--mut)}
+.k.low b{color:var(--red)}
+.pfig{position:relative;height:250px;margin:6px 0 8px}
+.pfig svg{position:absolute;inset:0;width:100%;height:100%}
+.pfig text{font-size:12px;fill:var(--mut)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}
+.lg i{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:0}
+@media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.live[hidden]{display:none}
+.judge{position:absolute;left:12px;top:12px;width:min(62%,300px);z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:grab;touch-action:none;user-select:none}
+.judge.drag{cursor:grabbing}
+.judge.drag .jcard{box-shadow:0 10px 24px rgb(0 0 0/.45)}
+.judge[hidden]{display:none}
+.jbub{background:#fff;color:#15171c;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.45;box-shadow:0 6px 16px rgb(0 0 0/.3)}
+.jcard{width:clamp(88px,20%,128px);min-width:88px;border-radius:12px;overflow:hidden;border:3px solid #fff;position:relative;background:#22324f}
+.jcard img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
+.jcard span{position:absolute;left:0;right:0;bottom:0;background:rgb(12 13 16/.78);color:#fff;font-size:12px;font-weight:700;text-align:center;padding:3px}
+.judge.talk .jcard{border-color:#3ddc84}
+.vmode{position:absolute;right:12px;top:52px;z-index:3;background:rgb(12 13 16/.72);color:#ff5a4e;border:1px solid rgb(255 90 78/.7);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:800;letter-spacing:.06em}
+.vmode::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff5a4e;margin-right:6px;vertical-align:1px}
+.vmode[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.judge.talk .jcard{animation:jtalk 1s infinite}.vmode{animation:vblink 1s steps(1) infinite}}
+@keyframes jtalk{50%{box-shadow:0 0 0 4px rgb(61 220 132/.45)}}
+@keyframes vblink{50%{opacity:.25}}
+@keyframes talk{to{transform:scaleY(3.2)}}
+.qa{display:grid;gap:14px}
+.qc{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.qh{display:flex;justify-content:space-between;gap:10px}
+.qs{font-weight:800;font-size:20px;white-space:nowrap}
+.qq{font-weight:700;margin:6px 0 10px}
+.qa-a{background:var(--pane);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.qc ul{margin:10px 0 0;padding-left:18px}
+.up{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px dashed var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:20px}
+.up>div{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
+.up.drag{background:var(--pane)}
+.upres{border:1px solid var(--line);border-radius:14px;padding:16px;margin:-6px 0 20px}
+.upres table td{font-size:14px}
+.script{border:1px solid var(--line);border-radius:14px;padding:18px;margin:-6px 0 20px;background:var(--pane)}
+.script p{margin:0 0 10px;white-space:pre-wrap}
+.script .cueline{color:var(--red);font-weight:700;font-size:14px;margin-top:14px}
+.ments{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.ment{border:1px solid var(--line);border-radius:16px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.prem{display:inline-block;background:#ED964B;color:#14254F;font-weight:800;font-size:13px;padding:2px 10px;border-radius:999px;margin-right:8px;vertical-align:1px}
+img.av{object-fit:cover}
+.av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;margin-bottom:6px}
+.ment small{color:var(--mut);font-size:14px}
+.ment .btn{width:100%;margin-top:10px}
+.box select,.box textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;background:var(--bg);color:var(--ink)}
+.box textarea{min-height:90px}
+.box .chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.box .chk input{width:auto;margin-top:5px}
+.mmsg{background:var(--pane);border-radius:10px;padding:10px 12px;font-weight:600}
+.extra{display:flex;gap:4px}
+.extra a{color:#c9ccd3;text-decoration:none;font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;white-space:nowrap}
+.extra a:hover,.extra a.on{color:#fff;background:#2a2e36}
+.extra a.xm{display:inline-flex;align-items:center;gap:6px;background:#ED964B;color:#14254F;font-weight:800;padding:8px 14px;border-radius:999px;box-shadow:0 0 0 0 rgba(237,150,75,.55);animation:xmp 2.4s ease-out 3}
+.extra a.xm:hover,.extra a.xm.on{background:#f6ad6b;color:#13213F}
+.extra a.xm.on{box-shadow:0 0 0 2px #fff}
+@keyframes xmp{0%{box-shadow:0 0 0 0 rgba(237,150,75,.55)}70%{box-shadow:0 0 0 10px rgba(237,150,75,0)}100%{box-shadow:0 0 0 0 rgba(237,150,75,0)}}
+@media(prefers-reduced-motion:reduce){.extra a.xm{animation:none}}
+@media(max-width:1240px){.top nav{order:3;flex-basis:100%}}
+@media(max-width:600px){.extra a{padding:8px 6px;font-size:13px}.extra a.xm{padding:7px 11px}.extra .xl{display:none}#uname{display:none}}
+@media print{.top,.note,.bar,.modal,.btn,button,.noprint{display:none!important}main{padding:0;max-width:none}body{background:#fff;color:#000}.sc1,.r .trk,.pl li{break-inside:avoid}}
+@media(prefers-reduced-motion:no-preference){.fill,#arc{transition:width .6s ease,stroke-dashoffset .8s ease}}
+.tkhead{text-align:center;margin:18px 0 26px}
+.wch{display:grid;grid-template-columns:repeat(2,minmax(0,360px));justify-content:center;gap:20px}
+.wch .tk{padding:38px 22px 30px}
+.wch .tk b{font-size:20px}
+.tk small.fmt{font-size:12.5px;color:var(--mut);opacity:.85;letter-spacing:.01em}
+@media(max-width:520px){.wch{grid-template-columns:1fr;gap:12px}.wch .tk{flex-direction:column;text-align:center;padding:20px 16px}.wch .tki{margin-bottom:4px}.wch .tk b{font-size:16px}.wch small br{display:none}}
+.wtop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.lnk{border:0;background:none;padding:4px 0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+.lnk:hover{text-decoration:underline}
+.up.big{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:44px 20px;cursor:pointer;border-width:2px}
+.up.big .upi{font-size:28px;line-height:1}
+.up.big:hover{background:var(--pane)}
+.tkhead .sub{margin:6px 0 0}
+.tks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:1000px){.tks{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.tks{grid-template-columns:1fr}}
+.tk{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:30px 18px 24px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tk:not(:disabled):hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,37,79,.12);border-color:var(--c)}
+.tk.on{border:2px solid var(--c);box-shadow:0 8px 22px rgba(20,37,79,.10)}
+.tk:disabled{cursor:default;opacity:.55}
+.tki{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:var(--c);color:#fff;margin-bottom:6px}
+.tki svg{width:32px;height:32px}
+.tkt{display:flex;flex-direction:column;gap:6px}
+.tk b{font-size:19px;font-weight:800}
+.tk small{color:var(--mut);font-size:14px}
+.tkgo{margin-top:10px;font-size:14px;font-weight:700;padding:7px 16px;border-radius:999px;background:var(--pane);color:var(--mut)}
+.tk.on .tkgo,.tk:not(:disabled) .tkgo{background:var(--c);color:#fff}
+@media(max-width:520px){.tkhead{margin:6px 0 16px}.tks{gap:10px}.tk{flex-direction:row;text-align:left;padding:14px 14px;gap:12px}.tki{width:46px;height:46px;border-radius:14px;margin:0;flex:none}.tki svg{width:24px;height:24px}.tkt{flex:1;gap:2px}.tk b{font-size:16px}.tk small{font-size:13px}.tkgo{margin:0;flex:none;padding:6px 11px;font-size:12px}}
+#ndi{position:fixed;inset:0;z-index:999;background:#000;overflow:hidden;cursor:pointer}
+#ndi canvas{position:absolute;inset:0;width:100%;height:100%}
+#ndi .ndi-logo{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:.22em;font-weight:900;color:#fff;font-size:min(17vw,30vh);letter-spacing:-.03em;white-space:nowrap;transform:translate(-50%,-50%) scale(.02);opacity:0;will-change:transform,opacity,filter;text-shadow:0 1px 0 #c9d6f2,0 2px 0 #9fb4e3,0 3px 0 #7d96d1,0 4px 0 #5c78be,0 5px 0 #24479B,0 0 .12em rgba(93,150,255,.55),0 0 .4em rgba(36,71,155,.6)}
+#ndi .ndi-logo svg{width:.82em;height:.82em;flex:none;filter:drop-shadow(0 0 .08em rgba(255,255,255,.6))}
+#ndi .ndi-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#ndi .ndi-skip{position:absolute;right:18px;bottom:16px;color:#8d95a8;font-size:13px}
+@media print{#ndi{display:none!important}}
+</style>
+</head>
+<body>
+<div id="ndi" aria-label="넥스트덱 접속 중" hidden>
+  <canvas></canvas>
+  <div class="ndi-logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="7" fill="#fff"/><path d="M11 21l6 6 13-14" fill="none" stroke="#e5383b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>NextDeck</span></div>
+  <div class="ndi-flash"></div>
+  <div class="ndi-skip">화면을 누르면 건너뜀</div>
+</div>
+<script>
+(function(){
+// 접속 화면: 탭(세션)마다 처음 한 번만. 주소에 ?intro 를 붙이면 다시 재생.
+let seen=false;try{seen=sessionStorage.getItem("nd-intro")==="1";sessionStorage.setItem("nd-intro","1")}catch(e){}
+if(seen&&!location.search.includes("intro"))return;
+const intro=document.getElementById("ndi"),cv=intro.querySelector("canvas"),cx=cv.getContext("2d"),
+      logo=intro.querySelector(".ndi-logo"),flash=intro.querySelector(".ndi-flash");
+intro.hidden=false;
+const DUR=2600,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W,H,stars=[],t0,raf,done=false;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+function newStar(z){return{x:(Math.random()-.5)*W*2,y:(Math.random()-.5)*H*2,z:z,pz:z,c:Math.random()<.18?"#9cc0ff":(Math.random()<.1?"#ffd6a8":"#fff")}}
+const easeIn=x=>x*x*x;
+function frame(now){
+  const t=Math.min((now-t0)/DUR,1),speed=4+easeIn(Math.min(t/0.8,1))*70;
+  cx.fillStyle=`rgba(0,0,0,${0.35-0.2*t})`;cx.fillRect(0,0,W,H);
+  const fx=W/2,fy=H/2,f=W*0.25;
+  for(const s of stars){
+    s.pz=s.z;s.z-=speed;
+    if(s.z<1){Object.assign(s,newStar(1000));continue}
+    const x=fx+s.x/s.z*f,y=fy+s.y/s.z*f,px=fx+s.x/s.pz*f,py=fy+s.y/s.pz*f;
+    if(x<-50||x>W+50||y<-50||y>H+50){Object.assign(s,newStar(1000));continue}
+    cx.strokeStyle=s.c;cx.globalAlpha=Math.min(1,(1000-s.z)/400);cx.lineWidth=Math.max(.6,2.4-s.z/400);
+    cx.beginPath();cx.moveTo(px,py);cx.lineTo(x,y);cx.stroke();
+  }
+  cx.globalAlpha=1;
+  // 로고: 멀리서 다가오며 커짐 → 잠깐 머묾 → 화면 밖으로 지나감
+  let sc,op=1,blur=0;
+  if(t<0.55){const k=t/0.55;sc=0.02*Math.pow(50,1-Math.pow(1-k,2.2));op=Math.min(1,k*4);blur=(1-k)*2}
+  else if(t<0.68){sc=1+0.12*(t-0.55)/0.13}
+  else{const k=Math.min((t-0.68)/0.2,1);sc=1.12*Math.pow(14,easeIn(k));op=Math.max(0,1-Math.max(0,k-0.45)/0.55);blur=easeIn(k)*10}
+  logo.style.transform=`translate(-50%,-50%) scale(${sc})`;logo.style.opacity=op;logo.style.filter=`blur(${blur}px)`;
+  if(t>0.8){const k=(t-0.8)/0.2;flash.style.opacity=k<0.4?k/0.4:1-(k-0.4)/0.6;intro.style.background="transparent";cv.style.opacity=1-k}
+  if(t<1)raf=requestAnimationFrame(frame);else finish();
+}
+function finish(){if(done)return;done=true;cancelAnimationFrame(raf);removeEventListener("resize",size);intro.style.transition="opacity .25s";intro.style.opacity=0;setTimeout(()=>intro.remove(),260)}
+intro.addEventListener("click",finish);
+addEventListener("resize",size);
+size();for(let i=0;i<700;i++)stars.push(newStar(Math.random()*1000+1));cx.fillStyle="#000";cx.fillRect(0,0,W,H);
+if(reduce){logo.style.cssText="opacity:1;transform:translate(-50%,-50%) scale(.6)";setTimeout(finish,700)}
+else{t0=performance.now();raf=requestAnimationFrame(frame)}
+})();
+</script>
+<header class="top">
+  <div class="logo"><i></i>NextDeck</div>
+  <nav id="nav" aria-label="진행 단계"><ol class="steps">
+    <li><a href="#rubric" data-v="rubric"><span class="n">1</span><span>평가표 선택</span></a></li><li class="ln"></li>
+    <li><a href="#write" data-v="write"><span class="n">2</span><span>발표 스크립트 작성</span></a></li><li class="ln"></li>
+    <li><a href="#pitch" data-v="pitch"><span class="n">3</span><span>AI 발표 분석</span></a></li><li class="ln"></li>
+    <li><a href="#qna" data-v="qna"><span class="n">4</span><span>AI 모의 질의응답</span></a></li><li class="ln"></li>
+    <li><a href="#report" data-v="report"><span class="n">5</span><span>진단 리포트</span></a></li>
+  </ol></nav>
+  <div class="who"><span class="extra"><a href="#mentor" id="x-mentor" class="xm"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.3 0-8 1.7-8 4.5V21h16v-2.5C20 15.7 15.3 14 12 14Z"/></svg><span class="xl">전문가 </span>멘토링 신청</a><a href="#plans" id="x-plans">요금제</a></span><span class="free" id="free"></span><span id="uname">게스트</span><button id="login" type="button">가입</button></div>
+</header>
+<div class="note" id="note">시연용 프로토타입</div>
+<main id="app"></main>
+<div class="bar" id="bar">
+  <div class="last" id="last"></div>
+  <button class="btn ghost" id="prev" type="button">이전</button>
+  <button class="btn ghost" id="diag" type="button">IR덱 진단하기</button>
+  <button class="btn red" id="next" type="button">다음</button>
+</div>
+<div class="modal" id="mmodal" role="dialog" aria-modal="true" aria-labelledby="mft">
+  <form class="box" id="mf">
+    <h2 id="mft">전문가 멘토링 신청</h2>
+    <p class="hint">시연용 화면: 신청 내용은 이 브라우저에만 저장되고 실제로 전송되지 않음.</p>
+    <div id="mfbody">
+    <label for="msv">신청 서비스</label><select id="msv"></select>
+    <label for="mnm">이름</label><input id="mnm" required autocomplete="off">
+    <label for="mem">이메일</label><input id="mem" type="email" required autocomplete="off">
+    <label for="mdt">희망 일정</label><input id="mdt" type="date">
+    <label for="mtx">요청 내용</label><textarea id="mtx" placeholder="준비 중인 지원사업, 발표 일정, 가장 고민되는 부분"></textarea>
+    <label class="chk"><input type="checkbox" id="mrp" checked> 최근 진단 리포트 결과를 함께 전달</label>
+    </div>
+    <p class="mmsg" id="mfok" hidden></p>
+    <div class="acts"><button class="btn ghost" type="button" id="mfc">닫기</button><button class="btn" type="submit" id="mfs">신청하기</button></div>
+  </form>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <form class="box" id="lf">
+    <h2 id="mt">넥스트덱 가입</h2>
+    <p class="mmsg" id="mmsg" hidden></p>
+    <p class="hint">시연용 화면: 실제 계정은 만들어지지 않고 이 브라우저에만 이름이 저장됨.</p>
+    <label for="ln">이름</label><input id="ln" required autocomplete="off">
+    <label for="le">이메일</label><input id="le" type="email" required autocomplete="off">
+    <div class="acts"><button class="btn ghost" type="button" id="lc">닫기</button><button class="btn" type="submit">가입하고 시작</button></div>
+  </form>
+</div>
+<script src="voice/clips.js"></script>
+<script src="pitch.js"></script>
+<script>
+{
+const VAGUE=/(많은|매우|다양한|혁신적|획기적|최고의|엄청|굉장히|완벽한)/;
+const nums=t=>(t.match(/\d[\d,.]*\s*(%|퍼센트|만\s*명|명|만|억|천|원|건|회|배|시간|분|개|곳|가구|개월)/g)||[]).length;
+const has=re=>t=>re.test(t)?1:0;
+const sentOf=(t,re)=>{const s=t.split(/(?<=[.!?])\s+|\n+/).find(x=>re.test(x));return s?s.trim():null};
+
+/* 루브릭은 데이터: 다른 지원사업·공모전·면접 평가표는 이 배열에 추가 */
+const RUBRICS=[
+ {id:"kr-presprout-psst-example",program:"예비창업패키지형 PSST (예시)",doc:"IR덱",pass:70,ready:true,desc:"문제인식·실현가능성·성장전략·팀 구성 4항목, 각 25점",
+ items:[
+  {id:"problem",name:"문제인식",en:"Problem",max:25,
+   checks:[
+    {label:"목표 고객 구체성",pts:8,test:has(/(\d+\s*대|세|살|직장인|자취|1인 가구|대학생|학생|소상공인|주부|창업자|가구)/),reason:"목표 고객이 누구인지 드러나지 않음",hint:"나이·직업·상황 중 2가지 이상으로 고객을 좁혀 쓰기"},
+    {label:"문제 크기 근거 수치",pts:9,test:t=>nums(t)>=2?1:nums(t)===1?.5:0,reason:"문제의 크기를 보여주는 수치가 부족함",hint:"고객 수·불편 빈도·손실 금액처럼 직접 조사한 수치를 2개 이상 넣기"},
+    {label:"근거 출처",pts:4,test:has(/(출처|통계청|조사|보고서|설문|인터뷰|자료)/),reason:"수치·주장의 출처가 없음",hint:"통계·설문·인터뷰 등 어디서 확인한 내용인지 밝히기"},
+    {label:"모호한 표현 없음",pts:4,test:t=>VAGUE.test(t)?0:1,quote:t=>sentOf(t,VAGUE),reason:"평가위원이 확인할 수 없는 모호한 표현이 있음",hint:"표시된 표현을 확인 가능한 숫자나 사례로 바꾸기"}],
+   qs:[
+    {q:"이 문제를 가장 자주 겪는 고객은 누구인가요? 나이·직업·상황까지 적어 주세요.",fu:"고객이 아직 넓습니다. 이 중 가장 먼저 돈을 낼 사람은 누구인가요?"},
+    {q:"그 고객은 이 불편을 얼마나 자주, 얼마나 크게 겪나요?",num:1,fu:"숫자가 없습니다. 주 몇 회, 한 달 몇 원처럼 크기를 숫자로 말해 주세요."},
+    {q:"그 사실은 어디서 확인했나요? (통계, 설문, 인터뷰 등)",fu:"확인 경로가 분명하지 않습니다. 몇 명에게 어떤 방법으로 확인했나요?",num:1},
+    {q:"고객은 지금 이 문제를 어떻게 해결하고 있고, 그 방법의 한계는 무엇인가요?"}]},
+  {id:"solution",name:"실현가능성",en:"Solution",max:25,
+   checks:[
+    {label:"해결 방식 구체성",pts:8,test:t=>(t.length>=150&&/(기능|단계|방식|과정|앱|플랫폼|서비스)/.test(t))?1:/(기능|앱|서비스)/.test(t)?.5:0,reason:"해결 방식이 구체적인 기능·단계로 설명되지 않음",hint:"고객이 처음 쓰는 순간부터 문제가 풀릴 때까지 단계를 나눠 쓰기"},
+    {label:"경쟁 대비 차별점",pts:7,test:has(/(경쟁|기존|대비|차별|달리|대신)/),reason:"기존 대안과 무엇이 다른지 비교가 없음",hint:"가장 가까운 경쟁 서비스 1~2개를 이름으로 들고 차이를 비교하기"},
+    {label:"개발 현황·일정",pts:6,test:has(/(프로토타입|시제품|MVP|개발 중|완료|\d+\s*월|\d+\s*개월|분기)/),reason:"현재 개발 단계나 일정이 없음",hint:"지금 어디까지 만들었는지, 다음 단계를 언제 끝낼지 기간으로 쓰기"},
+    {label:"고객 검증",pts:4,test:has(/(인터뷰|설문|테스트|베타|파일럿|사전 신청|검증)/),reason:"고객이 원한다는 검증 결과가 없음",hint:"인터뷰·설문·사전 신청 등 실제로 확인한 반응과 인원 수를 넣기"}],
+   qs:[
+    {q:"고객이 서비스를 처음 쓰는 순간부터 문제가 풀릴 때까지 단계를 순서대로 말해 주세요."},
+    {q:"고객이 지금 쓰는 다른 방법(경쟁 서비스)은 무엇이고, 무엇이 다른가요?",fu:"비교 대상이 분명하지 않습니다. 경쟁 서비스 이름 하나를 들어 주세요."},
+    {q:"지금 어디까지 만들었고, 다음 단계는 언제까지 끝낼 계획인가요?",num:1,fu:"기간이 없습니다. 몇 월까지, 몇 개월 안에처럼 일정을 숫자로 말해 주세요."},
+    {q:"고객이 정말 원한다는 것을 어떻게 확인했나요?",num:1,fu:"몇 명에게 확인했는지 숫자가 빠졌습니다."}]},
+  {id:"scaleup",name:"성장전략",en:"Scale-up",max:25,
+   checks:[
+    {label:"시장 규모",pts:7,test:t=>/(TAM|SAM|SOM|시장\s*규모)/.test(t)?(nums(t)?1:.5):0,reason:"목표 시장 규모가 제시되지 않음",hint:"전체 시장과 처음 공략할 시장을 나눠 규모를 숫자로 쓰기"},
+    {label:"수익 모델",pts:7,test:has(/(구독|수수료|판매|광고|라이선스|가격|\d+\s*원)/),reason:"어떻게 돈을 버는지 불분명함",hint:"누가, 무엇에, 얼마를 내는지 가격과 함께 쓰기"},
+    {label:"고객 확보 경로",pts:6,test:has(/(채널|마케팅|제휴|광고|커뮤니티|판로|B2B|입점|SNS|인스타)/),reason:"첫 고객을 어디서 모을지 없음",hint:"처음 100명을 모을 구체적인 경로와 방법 쓰기"},
+    {label:"정량 목표·일정",pts:5,test:t=>/(\d+\s*년|\d+년차|20\d\d)/.test(t)&&nums(t)>=1?1:0,reason:"연도별 숫자 목표가 없음",hint:"1년차·2년차 고객 수나 매출 목표를 숫자로 쓰기"}],
+   qs:[
+    {q:"처음 공략할 시장은 어디이고, 그 시장에 고객이 몇 명(또는 얼마) 있나요?",num:1,fu:"시장 크기가 숫자로 나오지 않았습니다. 추정이라도 계산 근거와 함께 말해 주세요."},
+    {q:"고객은 무엇에 얼마를 내나요?",num:1,fu:"가격이 빠졌습니다. 월 얼마, 건당 얼마인지 말해 주세요."},
+    {q:"처음 100명의 고객을 어디서, 어떻게 모을 건가요?"},
+    {q:"1년 뒤와 3년 뒤, 고객 수나 매출 목표는 얼마인가요?",num:1,fu:"목표가 숫자로 나오지 않았습니다."}]},
+  {id:"team",name:"팀 구성",en:"Team",max:25,
+   checks:[
+    {label:"역할 분담",pts:8,test:t=>{const n=(t.match(/(대표|CTO|개발|디자인|마케팅|운영|영업|담당)/g)||[]);return new Set(n).size>=2?1:n.length?.5:0},reason:"팀원별 역할이 나뉘어 있지 않음",hint:"구성원마다 맡은 역할을 한 줄씩 나눠 쓰기"},
+    {label:"관련 경력·역량",pts:9,test:has(/(\d+\s*년|경력|근무|출신|자격|수상|전공)/),reason:"이 사업을 해낼 경력·역량 근거가 없음",hint:"사업과 직접 관련된 경력·전공·성과를 기간이나 숫자와 함께 쓰기"},
+    {label:"부족 역량 보완 계획",pts:5,test:has(/(채용|영입|외부|자문|멘토|협력|보완)/),reason:"팀에 없는 역량을 어떻게 채울지 없음",hint:"지금 팀에 없는 역량 1가지와 채울 방법·시기를 쓰기"},
+    {label:"사업 전담 여부",pts:3,test:has(/(전업|풀타임|전담|상근)/),reason:"사업에 전념하는지 알 수 없음",hint:"대표와 핵심 인력이 전업인지 겸업인지 밝히기"}],
+   qs:[
+    {q:"팀원은 몇 명이고, 각자 무엇을 맡나요?",num:1},
+    {q:"이 사업과 직접 관련된 경력이나 성과는 무엇인가요?",num:1,fu:"기간이나 성과가 숫자로 드러나지 않았습니다. 몇 년, 몇 건인지 말해 주세요."},
+    {q:"지금 팀에 없는 역량은 무엇이고, 어떻게 채울 계획인가요?"}]}
+ ]},
+ {id:"kr-modoo",program:"모두의 창업",doc:"IR덱",ready:false,desc:"해당 연도 공고 평가표 확보 후 추가"},
+ {id:"kr-early",program:"초기창업패키지",doc:"IR덱",ready:false,desc:"해당 연도 공고 평가표 확보 후 추가"},
+ {id:"contest",program:"공모전·면접·PT",doc:"공모전/면접/PT",ready:false,desc:"3년차 확장: 같은 엔진에 루브릭만 추가"}
+];
+const R=RUBRICS[0];
+
+const SAMPLE={
+ problem:"자취를 시작한 20대 1인 가구는 식재료를 사도 다 쓰지 못하고 버리는 경우가 매우 많다. 대파·양파처럼 묶음으로만 파는 채소가 특히 문제다. 이런 불편 때문에 배달 음식에 의존하게 되고 식비가 늘어난다.",
+ solution:"자취생용 소분 식재료 구독 앱 '한끼장'. 사용자가 일주일 메뉴를 고르면 필요한 양만큼 소분한 식재료를 주 1회 배송한다. 기존 밀키트는 1회 조리용이라 가격이 높지만, 한끼장은 기본 재료를 소분해 여러 끼에 나눠 쓰도록 설계했다. 현재 메뉴 추천 기능의 프로토타입을 개발 중이다.",
+ scaleup:"1단계로 대학가 원룸촌에서 시작하고, 이후 수도권 전체로 확장한다. 수익은 월 구독료로 얻는다. 인스타그램과 대학 커뮤니티로 고객을 모은다.",
+ team:"대표는 식품영양학을 전공했고 개발자 1명과 함께 준비하고 있다."
+};
+const KEY="nextdeck-proto-v1";
+const fresh=()=>({sec:{...SAMPLE},ans:{problem:[{a:"20대 자취생",fu:"조금 더 구체적으로 답해 주세요. 누가, 언제, 얼마나 자주인지 넣어 보세요.",ok:0}]},hist:[],free:2,user:null,cur:"problem",wall:0});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+window.NDDeck=()=>({sec:S.sec});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const app=$("app");
+
+/* A1 채점: 항목별로 따로 채점, 결과는 {score,max,ded:[{reason,quote,hint,lost}],conf} */
+function grade(item,text){
+ const t=(text||"").trim();let sc=0;const ded=[];
+ for(const c of item.checks){
+  const r=t?c.test(t):0;const got=c.pts*r;sc+=got;
+  if(r<1)ded.push({label:c.label,reason:c.reason,hint:c.hint,lost:+(c.pts-got).toFixed(1),quote:c.quote?c.quote(t):null});
+ }
+ if(t.length<60){const cut=sc/2;sc-=cut;ded.unshift({label:"분량",reason:`본문이 ${t.length}자로 짧아 평가 근거가 부족함`,hint:"질문 답변을 바탕으로 최소 3~4문장 이상 직접 작성하기",lost:+cut.toFixed(1),quote:null})}
+ ded.sort((a,b)=>b.lost-a.lost);
+ return{id:item.id,score:Math.round(sc),max:item.max,ded,conf:t.length>200?"높음":t.length>80?"보통":"낮음"};
+}
+function coach(q,a){
+ const t=a.trim();const v=t.match(VAGUE);
+ if(t.length<25)return{fu:"조금 더 구체적으로 답해 주세요. 누가, 언제, 얼마나 자주인지 넣어 보세요.",ok:0};
+ if(v)return{fu:`'${v[1]}' 같은 표현 대신 직접 확인한 숫자나 사례로 말해 주세요.`,ok:0};
+ if(q.num&&!/\d/.test(t))return{fu:q.fu||"숫자가 빠졌습니다. 확인한 수치로 말해 주세요.",ok:0};
+ return{fu:"좋습니다. 이 답을 근거로 왼쪽 본문을 직접 고쳐 써 보세요.",ok:1};
+}
+const lastD=()=>S.hist[S.hist.length-1];
+const itemScore=id=>{const d=lastD();return d?d.items.find(x=>x.id===id):null};
+
+const TRACK={"kr-presprout-psst-example":["예비창업패키지","창업 아이디어를 사업계획으로","#2F86BC",'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>'],
+ "kr-modoo":["모두의 창업","누구나 도전하는 창업 지원사업","#3DAD6A",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.6c3 .1 5.5 2 5.5 5.4"/>'],
+ "kr-early":["초기창업패키지","창업 3년 이내 성장 단계","#ED964B",'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+ "contest":["공모전 · 면접 · PT","발표가 필요한 모든 무대","#DE416A",'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>']};
+function vRubric(){
+ app.innerHTML=`<div class="tkhead"><h1>어떤 무대를 준비하나요?</h1><p class="sub">트랙을 고르면 그 평가 기준에 맞춰 진단을 시작합니다.</p></div>
+ <div class="tks">${RUBRICS.map(r=>{const k=TRACK[r.id]||[r.program,"","#24479B",""];return `<button class="tk ${r===R?"on":""}" type="button" ${r.ready?"":"disabled"} data-go="${r.ready?"write":""}" style="--c:${k[2]}"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k[3]}</svg></span><span class="tkt"><b>${esc(k[0])}</b><small>${esc(k[1])}</small></span><span class="tkgo">${r.ready?"시작하기 →":"준비 중"}</span></button>`}).join("")}</div>`;
+}
+const HEAD={problem:/(문제\s*인식|문제\s*정의|problem|창업\s*배경|개발\s*동기|필요성)/i,solution:/(실현\s*가능성|solution|해결\s*방안|제품.{0,4}개요|서비스\s*개요|아이템\s*개요|개발\s*방안)/i,scaleup:/(성장\s*전략|scale\s*-?\s*up|사업화\s*전략|시장\s*진입|비즈니스\s*모델|수익\s*모델)/i,team:/(팀\s*구성|team|대표자\s*역량|조직\s*구성|인력\s*현황)/i};
+const KW={problem:/(문제|불편|고객|니즈|현황|배경|필요|어려움|낭비|페인)/g,solution:/(해결|서비스|제품|기능|기술|차별|개발|솔루션|경쟁|플랫폼|앱)/g,scaleup:/(시장|매출|수익|성장|확장|마케팅|판로|투자|목표|구독|가격|고객 확보)/g,team:/(팀|대표|구성원|경력|역량|인력|채용|파트너|협력|전공|근무)/g};
+let UP=null;
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("라이브러리를 불러오지 못함(인터넷 연결 확인)"));document.head.appendChild(s)});
+const unxml=(x,tag)=>x.replace(new RegExp(`</${tag}>`,"g"),"\n").replace(/<[^>]+>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,"&");
+async function readFile(f){
+ const ext=(f.name.split(".").pop()||"").toLowerCase();
+ if(ext==="txt"||ext==="md")return await f.text();
+ if(ext==="pdf"){await loadJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out="";
+  for(let i=1;i<=doc.numPages;i++){const c=await(await doc.getPage(i)).getTextContent();out+=c.items.map(x=>x.str+(x.hasEOL?"\n":"")).join("")+"\n\n"}return out}
+ if(["docx","pptx","hwpx"].includes(ext)){await loadJs("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");const z=await JSZip.loadAsync(await f.arrayBuffer());
+  const pick=re=>Object.keys(z.files).filter(n=>re.test(n)).sort((a,b)=>(+(a.match(/(\d+)\.xml$/)||[0,0])[1])-(+(b.match(/(\d+)\.xml$/)||[0,0])[1]));
+  if(ext==="docx")return unxml(await z.file("word/document.xml").async("string"),"w:p");
+  if(ext==="pptx"){let o="";for(const n of pick(/^ppt\/slides\/slide\d+\.xml$/))o+=unxml(await z.file(n).async("string"),"a:p")+"\n\n";return o}
+  let o="";for(const n of pick(/^Contents\/section\d+\.xml$/))o+=unxml(await z.file(n).async("string"),"hp:p")+"\n";return o}
+ throw new Error("지원하지 않는 형식임. txt, docx, pptx, hwpx, pdf 파일을 올릴 것 (한글 .hwp는 .hwpx로 다시 저장)");
+}
+function mapText(text){
+ const out={problem:[],solution:[],scaleup:[],team:[]};let cur=null,skip=0;
+ const lines=text.split(/\n+/).map(l=>l.replace(/\s+/g," ").trim()).filter(l=>l.length>1);
+ for(const l of lines){
+  const h=l.length<=40&&Object.keys(HEAD).find(k=>HEAD[k].test(l));
+  if(h){cur=h;continue}
+  if(l.length<8){skip++;continue}
+  if(cur){out[cur].push(l);continue}
+  let best=null,bs=0;for(const k in KW){const n=(l.match(KW[k])||[]).length;if(n>bs){bs=n;best=k}}
+  if(best)out[best].push(l);else skip++;
+ }
+ return{out,skip,total:lines.length};
+}
+function scriptHtml(){
+ const C={problem:"[도입 30초] 고객 문제를 보여주는 질문이나 수치로 시작하고, 오늘 발표할 내용을 한 문장으로 밝히기",solution:"[전환] '그래서 저희는'처럼 문제에서 해결로 넘어가는 연결 말 넣기",scaleup:"[전환] '다음으로 시장과 성장 계획입니다'로 단계 알리기",team:"[전환] '이 일을 해낼 팀입니다'로 팀 소개 시작하기"};
+ const body=R.items.map(i=>{const x=(S.sec[i.id]||"").trim();return`<p class="cueline">${C[i.id]}</p><p><b>${i.name}</b>\n${x?esc(x):"(아직 작성한 내용이 없음)"}</p>`}).join("");
+ const syl=(Object.values(S.sec).join("").match(/[가-힣]/g)||[]).length;
+ return`<div class="script" id="script"><h2>내 발표 스크립트</h2><p class="hint">내가 쓴 본문을 발표 순서로 엮은 것. 빨간 줄은 말하기 안내이며 문장을 대신 써 넣지 않음. 예상 발표 시간 약 ${Math.max(1,Math.round(syl/300))}분 (분당 300음절 기준).</p>${body}<p class="cueline">[마무리 20초] '정리하면'으로 핵심 메시지를 한 문장으로 다시 말하고 감사 인사로 맺기</p><button class="btn ghost" type="button" id="copyScript">스크립트 복사</button> <span class="hint" id="copyMsg"></span></div>`;
+}
+function vWrite(){
+ if(!S.wmode){vWriteChoose();return}
+ const it=R.items.find(i=>i.id===S.cur)||R.items[0];const txt=S.sec[it.id]||"";const ans=S.ans[it.id]||[];
+ const upres=UP?(UP.err?`<div class="upres"><b class="noc">${esc(UP.err)}</b></div>`:`<div class="upres"><h2>${esc(UP.name)} 분석 결과</h2><p class="hint">파일 속 내 문장을 평가표 항목별로 나눔. 제목으로 구분된 문서일수록 정확함. 분류하지 못한 줄 ${UP.skip}개는 제외함.</p>
+  <div class="scroll"><table><thead><tr><th>항목</th><th class="n">문장 수</th><th>첫 문장</th></tr></thead><tbody>${R.items.map(i=>`<tr><td><b>${i.name}</b></td><td class="n">${UP.out[i.id].length}</td><td>${UP.out[i.id][0]?esc(UP.out[i.id][0].slice(0,70)):"<span class='hint'>찾지 못함</span>"}</td></tr>`).join("")}</tbody></table></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" type="button" id="upApply">본문에 반영하고 스크립트 만들기</button><button class="btn ghost" type="button" id="upCancel">취소</button></div><p class="hint">반영하면 찾은 항목의 기존 본문이 파일 내용으로 바뀜. 찾지 못한 항목은 그대로 둠.</p></div>`):"";
+ const back=`<div class="wtop"><button class="lnk" type="button" data-wm="">← 작성 방법 다시 고르기</button><span class="hint">${S.wmode==="upload"?"내 파일 업로드":"AI와 함께 질문형 작성"}</span></div>`;
+ const filled=R.items.some(i=>(S.sec[i.id]||"").trim());
+ if(S.wmode==="upload"){
+  app.innerHTML=`${back}<h1>내 파일로 스크립트 만들기</h1><p class="sub">이미 써 둔 사업계획서·IR덱을 올리면 내 문장을 평가 항목별로 나눠 발표 스크립트를 만듭니다.</p>
+  <label class="up big" id="updrop" for="upf"><span class="upi">⬆</span><b>파일을 끌어다 놓거나 눌러서 선택</b><span class="hint">pdf · docx · hwp · hwpx · ppt · pptx · txt · md · 파일은 서버로 보내지 않고 이 브라우저에서만 읽음</span><input type="file" id="upf" accept=".pdf,.docx,.doc,.hwp,.hwpx,.ppt,.pptx,.txt,.md" hidden></label>
+  ${upres}${filled&&!UP?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"><button class="btn ghost" type="button" id="showScript">${S.showScript?"스크립트 닫기":"발표 스크립트 보기"}</button><button class="btn ghost" type="button" data-wm="qa">항목별로 직접 다듬기</button></div>`:""}${S.showScript&&filled?scriptHtml():""}`;
+  const fi=$("upf"),dz=$("updrop");
+  const take=async f=>{if(!f)return;UP={name:f.name,out:{},skip:0};try{const m=mapText(await readFile(f));UP.out=m.out;UP.skip=m.skip;if(!Object.values(m.out).some(a=>a.length))UP.err="파일에서 평가표 항목에 해당하는 문장을 찾지 못함. 스캔한 이미지 PDF는 글자를 읽을 수 없음."}catch(e){UP.err=e.message||String(e)}render()};
+  fi.addEventListener("change",()=>take(fi.files[0]));
+  dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag")});dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+  dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag");take(e.dataTransfer.files[0])});
+  return;
+ }
+ app.innerHTML=`${back}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"><button class="btn ghost" type="button" id="showScript">${S.showScript?"스크립트 닫기":"발표 스크립트 보기"}</button></div>
+ ${S.showScript?scriptHtml():""}<div class="write">
+ <div class="items" role="tablist">${R.items.map(i=>{const s=itemScore(i.id);return`<button class="it ${i.id===it.id?"on":""}" type="button" role="tab" aria-selected="${i.id===it.id}" data-it="${i.id}"><b>${i.name}</b><span class="sc">${s?`${s.score}/${s.max}`:`–/${i.max}`}</span><small>${(S.sec[i.id]||"").length}자 작성</small></button>`}).join("")}</div>
+ <section class="ed"><h2>${it.name} <span>${it.en} · ${it.max}점</span></h2>
+  <ul class="crit">${it.checks.map(c=>`<li>${c.label} <b>${c.pts}</b></li>`).join("")}</ul>
+  <label for="body" class="hint">본문 (직접 작성. 넥스트덱은 문장을 대신 써주지 않음)</label>
+  <textarea id="body" spellcheck="false">${esc(txt)}</textarea>
+  <div class="meta"><span id="cnt">${txt.length}자</span><span>자동 저장됨</span></div></section>
+ <aside class="coach"><h2>코칭 질문</h2><p>답하다 보면 본문에 빠진 근거가 보입니다. 답변은 메모로만 남고 본문에 자동으로 들어가지 않습니다.</p>
+  ${it.qs.map((q,k)=>{const a=ans[k]||{};return`<div class="q"><h3><em>Q${k+1}</em>${esc(q.q)}</h3><textarea id="a-${it.id}-${k}" data-k="${k}" aria-label="Q${k+1} 답변">${esc(a.a||"")}</textarea><div class="row"><button class="btn ghost" type="button" data-ck="${k}">답변 확인</button></div>${a.fu?`<div class="bub ${a.ok?"ok":""}">${esc(a.fu)}</div>`:""}</div>`}).join("")}
+ </aside></div>`;
+ const b=$("body");b.addEventListener("input",()=>{S.sec[it.id]=b.value;$("cnt").textContent=b.value.length+"자";save()});
+}
+function vWriteChoose(){
+ app.innerHTML=`<div class="tkhead"><h1>발표 스크립트를 어떻게 만들까요?</h1><p class="sub">편한 방법을 고르세요. 나중에 언제든 바꿀 수 있습니다.</p></div>
+ <div class="wch">
+  <button class="tk" type="button" data-wm="upload" style="--c:#2F86BC"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg></span><span class="tkt"><b>기존 내 파일 업로드하기</b><small>써 둔 사업계획서·IR덱을 올리면<br>항목별로 나눠 스크립트를 만들어요</small><small class="fmt">(pdf, docx, hwp, hwpx, ppt, pptx, txt, md)</small></span><span class="tkgo">파일 올리기 →</span></button>
+  <button class="tk" type="button" data-wm="qa" style="--c:#3DAD6A"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 16h.01"/></svg></span><span class="tkt"><b>AI와 함께 질문형 작성하기</b><small>AI 코치의 질문에 답하면서<br>항목별 내용을 직접 채워요</small></span><span class="tkgo">질문 받기 →</span></button>
+ </div>`;
+}
+const MENT=[["강","#24479B","강** 멘토","IR피치 · IPO","멘토링 신청",""],["김","#0f7b4a","김** 멘토","정부사업 · R&D · 서비스 고도화 · 스케일업","멘토링 신청",""],["양","#c2410c","양** 멘토","기술창업 · 벤처투자 · 사업개발 · 스케일업","멘토링 신청","img/mentor-yang.png"]];
+function vMentor(){
+ app.innerHTML=`<h1>전문 멘토단</h1><p class="sub"><span class="prem">프리미엄 서비스</span>실제 전문가와 멘토링 매칭을 진행합니다. 나에게 꼭 맞는 전문가를 찾아보세요!</p>
+ <div class="ments">${MENT.map((m,i)=>`<div class="ment">${m[5]?`<img class="av" src="${m[5]}" alt="${m[2]} 사진">`:`<div class="av" style="background:${m[1]}">${m[0]}</div>`}<b>${m[2]}</b><small>${m[3]}</small><button class="btn" type="button" data-ment="${i}">${m[4]}</button></div>`).join("")}</div>
+ <p class="hint" style="margin-top:18px">예시 멘토풀: 실제 멘토 이름과 소속은 협약 후 공개. 비용과 일정은 신청 후 상담으로 안내.</p>
+ ${(S.mreq||[]).length?`<h2 class="pri">내 신청 내역</h2><ul>${S.mreq.map(r=>`<li>${esc(r.svc)} · ${esc(r.date||"일정 협의")} · 접수(시연용)</li>`).join("")}</ul>`:""}`;
+}
+function openMentor(i){
+ $("msv").innerHTML=MENT.map((m,k)=>`<option value="${k}" ${k===i?"selected":""}>${esc(m[2])} · ${esc(m[3])}</option>`).join("");
+ $("mnm").value=S.user||"";$("mfbody").hidden=false;$("mfok").hidden=true;$("mfs").hidden=false;$("mmodal").classList.add("on");$("mnm").focus();
+}
+let PEND=null;
+function needSignup(msg,then){if(S.user){then();return}PEND=then;$("mmsg").textContent=msg;$("mmsg").hidden=false;$("modal").classList.add("on");$("ln").focus()}
+function printReport(){needSignup("최종 진단 리포트를 출력·저장하려면 회원가입이 필요합니다. 가입하면 진단 이력도 계속 쌓입니다.",()=>{setTimeout(()=>{try{window.print()}catch(e){}},300)})}
+function gaugeSvg(v){
+ const cx=120,cy=120,r=100,pt=p=>{const th=Math.PI*p/100;return[(cx-r*Math.cos(th)).toFixed(1),(cy-r*Math.sin(th)).toFixed(1)]};
+ const L=Math.PI*r,[px,py]=pt(R.pass),[qx,qy]=[(cx-(r+16)*Math.cos(Math.PI*R.pass/100)).toFixed(1),(cy-(r+16)*Math.sin(Math.PI*R.pass/100)).toFixed(1)];
+ return`<svg viewBox="0 0 240 132" role="img" aria-label="총점 ${v}점, 합격선 ${R.pass}점"><path d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="var(--line)" stroke-width="18"/><path id="arc" d="M20 120 A100 100 0 0 1 220 120" fill="none" stroke="${v>=R.pass?"var(--ok)":"var(--ink)"}" stroke-width="18" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${(L*(1-v/100)).toFixed(1)}"/><line x1="${px}" y1="${py}" x2="${qx}" y2="${qy}" stroke="var(--red)" stroke-width="3"/><circle cx="${qx}" cy="${qy}" r="4" fill="var(--red)"/></svg>`;
+}
+function summary(){
+ const p=window.NDPitch.last(),d=lastD(),qa=window.NDPitch.lastQna();
+ return`<div class="sum"><div class="sc1"><span>IR덱 내용 진단 (A1)</span>${d?`<b>${d.total}<small>/100</small></b><em class="${d.total>=R.pass?"okc":"noc"}">${d.total>=R.pass?`합격선 ${R.pass}점 도달`:`합격선 ${R.pass}점까지 ${R.pass-d.total}점 부족`}</em><small class="hint">${d.n}회차 · ${esc(d.at)}</small>`:`<b>–</b><small class="hint">발표 스크립트 작성에서 쓴 IR덱을 평가표 기준으로 채점함</small><button class="btn" type="button" id="diag2">IR덱 진단하기 (무료 ${Math.max(S.free,0)}회)</button>`}</div>
+ <div class="sc1"><span>AI 발표 분석 (A3)</span>${p?`<b>${p.total}<small>/100</small></b><em class="${p.pass?"okc":"noc"}">${p.pass?"수료 기준 충족 (참고)":"보완 후 재발표 권장 (참고)"}</em><small class="hint">${esc(p.at)} · 음성 전달 ${p.voice30}/30${p.top?` · ${esc(p.top)} 보강 우선`:""}</small><a href="#pitch" class="noprint">AI 발표 분석 화면으로</a>`:`<b>–</b><small class="hint">카메라·마이크로 음성·시선·표정·제스처를 측정함</small><button class="btn ghost" type="button" data-go="pitch">AI 발표 분석하러 가기</button>`}</div>
+ <div class="sc1"><span>AI 모의 질의응답 (A4)</span>${qa?`<b>${qa.total}<small>/100</small></b><em class="${qa.total>=70?"okc":"noc"}">${qa.total>=70?"질의응답 대응 양호 (참고)":"질의응답 보강 필요 (참고)"}</em><small class="hint">${esc(qa.at)} · 질문 ${qa.n}개${qa.top?` · ${esc(qa.top)} 보강 우선`:""}</small><a href="#qna" class="noprint">모의 질의응답 화면으로</a>`:`<b>–</b><small class="hint">AI 심사위원의 예상 질문에 소리 내어 답하고 평가받음</small><button class="btn ghost" type="button" data-go="qna">모의 질의응답하러 가기</button>`}</div></div>
+ <div class="noprint" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-12px 0 28px"><button class="btn red" type="button" id="printRep">최종 진단 리포트 출력·저장</button><span class="hint">인쇄 창에서 'PDF로 저장'을 고르면 파일로 저장됨</span></div>`;
+}
+function vReport(){
+ const d=lastD();
+ if(!d){app.innerHTML=`<h1>최종 진단 리포트</h1><p class="sub">IR덱 내용 진단, AI 발표 분석, AI 모의 질의응답 결과를 한곳에서 확인${S.user?` · ${esc(S.user)}님`:""}</p>${summary()}`;return}
+ const prev=S.hist[S.hist.length-2];const gap=R.pass-d.total;
+ const all=d.items.flatMap(x=>x.ded.map(e=>({...e,id:x.id,name:R.items.find(i=>i.id===x.id).name}))).sort((a,b)=>b.lost-a.lost).slice(0,3);
+ app.innerHTML=`<h1>${gap>0?`합격선까지 ${gap}점 부족, ${all[0]?esc(all[0].name):""} 보강이 가장 급함`:`합격선 ${R.pass}점 도달, 남은 감점 요인 점검`}</h1>
+ <p class="sub">${d.n}회차 진단 · ${esc(d.at)} · ${esc(R.program)}</p>${summary()}<h2 style="margin-bottom:14px">IR덱 내용 진단 상세</h2>
+ <div class="rep"><div class="gauge">${gaugeSvg(d.total)}<div class="tot">${d.total}<small>/100</small></div>
+  <div class="verdict ${gap>0?"no":"yes"}">${gap>0?`합격선 ${R.pass}점 미달 (−${gap})`:`합격선 ${R.pass}점 도달`}</div>
+  <div class="delta">${prev?`${prev.n}회차 ${prev.total}점 → ${d.n}회차 ${d.total}점 (${d.total-prev.total>=0?"+":""}${d.total-prev.total})`:"첫 진단: 수정 후 재진단하면 점수 변화가 표시됨"}</div>
+  <div class="hist">${S.hist.map(h=>`<span>${h.n}회차 ${h.total}점</span>`).join("")}</div></div>
+ <div><h2>항목별 점수</h2><p class="hint">막대 안 점선은 항목 만점의 70% 지점</p><div class="rows">${d.items.map(x=>{const i=R.items.find(y=>y.id===x.id);const p=prev&&prev.items.find(y=>y.id===x.id);return`<div class="r"><div><b>${i.name}</b><br><small class="hint">신뢰도 ${x.conf}${p&&p.score!==x.score?` · ${x.score-p.score>0?"+":""}${x.score-p.score}`:""}</small></div><div class="trk"><div class="fill" style="width:${x.score/x.max*100}%"></div></div><div class="v">${x.score}/${x.max}</div></div>`}).join("")}</div>
+  <p class="leg"><i></i>게이지의 빨간 눈금은 합격선 ${R.pass}점</p></div></div>
+ <h2 class="pri">고칠 우선순위 3</h2>
+ <ol class="pl">${all.length?all.map(e=>`<li><span class="lost">−${e.lost}점</span><b>${esc(e.name)} · ${esc(e.label)}</b><span>${esc(e.reason)}</span>${e.quote?`<span>근거 문장: <mark>${esc(e.quote)}</mark></span>`:""}<span class="hint">보강 방향: ${esc(e.hint)}</span><button class="btn ghost" type="button" data-fix="${e.id}">${esc(e.name)} 고치러 가기</button></li>`).join(""):"<li>감점 요인이 없습니다.</li>"}</ol>
+ <div class="ded"><h2>항목별 감점 사유</h2>${d.items.map(x=>{const i=R.items.find(y=>y.id===x.id);return`<details ${x.ded.length?"open":""}><summary><span>${i.name}</span><span>${x.ded.length?`감점 ${x.ded.length}건`:"감점 없음"}</span></summary><ul>${x.ded.map(e=>`<li><b>${esc(e.label)} −${e.lost}점</b>: ${esc(e.reason)}${e.quote?`<br><mark>${esc(e.quote)}</mark>`:""}<br><span class="hint">보강 방향: ${esc(e.hint)}</span></li>`).join("")}</ul></details>`}).join("")}</div>`;
+}
+function vPlans(){
+ const P=[["무료 체험","0원","2회",["A1 진단 맛보기","A2 질문형 코칭 일부"]],["Basic","15,000원","/월",["A1 평가표 진단·점수화","A2 질문형 작성 코칭"]],["Pro","30,000원","/월",["Basic 전체","A3 AI 발표 분석","A4 AI 모의 질의응답"],1],["토큰","5,000원","/1회",["Basic 사용자의 모의 질의응답 리포트 1회 추가"]],["기관 라이선스","300만 원","/연 50계정",["기관 관리자 대시보드(A5)","이용자 점수 변화 리포트"]]];
+ app.innerHTML=`${S.free<=0&&S.wall?`<div class="wall"><h2>무료 진단 2회를 모두 사용했습니다</h2><p>계속 진단하려면 요금제를 선택해 주세요. 지금까지 작성한 본문과 진단 이력은 그대로 남아 있습니다.</p></div>`:""}
+ <h1>제출 전, 합격선 도달 여부를 반복해서 확인하세요</h1><p class="sub">대면 IR 컨설팅 1회 평균 150만 원 대비 월 구독으로 반복 진단</p>
+ <div class="plans">${P.map(p=>`<div class="plan ${p[4]?"hot":""}"><b>${p[0]}</b><div class="price">${p[1]} <small>${p[2]}</small></div><ul>${p[3].map(x=>`<li>${x}</li>`).join("")}</ul><button class="btn ${p[4]?"":"ghost"}" type="button" disabled>결제 연결은 2단계</button></div>`).join("")}</div>
+ <div class="foot"><span>시연 후 처음 상태로 되돌리기:</span><button class="btn ghost" type="button" id="reset">시연 데이터 초기화</button></div>`;
+}
+const ORDER=["rubric","write","pitch","qna","report"],NAMES=["평가표 선택","발표 스크립트 작성","AI 발표 분석","AI 모의 질의응답","진단 리포트"],EXTRA=["mentor","plans"];
+const NOTE={rubric:"시연용 프로토타입",write:"시연용 프로토타입: IR덱 점수는 임의 루브릭 데이터 기반 모의 채점",pitch:"시연용 프로토타입: AI 발표 분석은 카메라·마이크로 실제 측정함(영상은 기기 안에서만 분석, 음성 받아쓰기는 구글 음성 인식 사용)",qna:"",report:"시연용 프로토타입: 임의 루브릭 데이터 기반 진단 분석",mentor:"시연용 프로토타입",plans:"시연용 프로토타입"};
+function render(){
+ let v=(location.hash||"#rubric").slice(1);if(!ORDER.includes(v)&&!EXTRA.includes(v))v="rubric";
+ const V={pitch:()=>window.NDPitch.view(app,"pitch"),qna:()=>window.NDPitch.view(app,"qna"),rubric:vRubric,write:vWrite,report:vReport,plans:vPlans,mentor:vMentor}[v];
+ if(v!=="pitch"&&v!=="qna")window.NDPitch.leave();
+ {const n=$("note");n.textContent=NOTE[v]||"";n.hidden=!NOTE[v];}
+ $("x-mentor").classList.toggle("on",v==="mentor");$("x-plans").classList.toggle("on",v==="plans");
+ V();
+ const idx=ORDER.indexOf(v);
+ document.querySelectorAll("#nav a").forEach((a,i)=>{a.className=i===idx?"on":i<idx?"done":"";a.querySelector(".n").textContent=i<idx?"✓":i+1;a.setAttribute("aria-current",i===idx?"step":"false")});
+ document.querySelectorAll("#nav .ln").forEach((l,i)=>l.classList.toggle("done",i<idx));
+ $("prev").hidden=idx<=0;$("prev").textContent=idx>0?`← ${NAMES[idx-1]}`:"";
+ $("next").hidden=idx<0||idx===ORDER.length-1;$("next").textContent=idx<ORDER.length-1?`다음: ${NAMES[idx+1]} →`:"";
+ $("diag").hidden=!(v==="write"||v==="report");
+ $("free").textContent=`무료 진단 ${Math.max(S.free,0)}/2`;
+ $("uname").textContent=S.user?S.user+"님":"게스트";$("login").textContent=S.user?"로그아웃":"가입";
+ const d=lastD();$("last").innerHTML=d?`최근 진단 <b>${d.total}점</b> · 합격선 ${R.pass}점`:"아직 진단 전";
+ $("diag").textContent=S.free>0?`IR덱 진단하기 (무료 ${S.free}회)`:"IR덱 진단하기 (요금제 필요)";
+ if(v==="qna"){const p=window.NDPitch.lastQna();$("last").innerHTML=p?`최근 모의 질의응답 <b>${p.total}점</b>`:"카메라·마이크를 켜고 모의 질의응답을 시작하세요"}
+ if(EXTRA.includes(v))$("last").innerHTML=v==="mentor"?"진단을 마쳤다면 전문가에게 한 번 더 점검받으세요":"결제 연결은 2단계에서 진행";
+ if(v==="pitch"){const p=window.NDPitch.last();$("last").innerHTML=p?`최근 AI 발표 분석 <b>${p.total}점</b>`:"카메라·마이크를 켜고 발표해 보세요"}
+}
+function diagnose(){
+ if(S.free<=0){S.wall=1;save();location.hash="#plans";render();return}
+ const items=R.items.map(i=>grade(i,S.sec[i.id]));const now=new Date();
+ S.hist.push({n:S.hist.length+1,at:`${now.getMonth()+1}월 ${now.getDate()}일 ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`,total:items.reduce((a,x)=>a+x.score,0),items});
+ S.free--;save();location.hash="#report";render();window.scrollTo(0,0);
+}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button,[data-go]");if(!t)return;
+ if(t.dataset.it){S.cur=t.dataset.it;save();render();return}
+ if(t.dataset.fix){S.cur=t.dataset.fix;save();location.hash="#write";return}
+ if(t.dataset.go){location.hash="#"+t.dataset.go;return}
+ if(t.dataset.ck){const k=+t.dataset.ck;const it=R.items.find(i=>i.id===S.cur);const a=$(`a-${it.id}-${k}`).value;(S.ans[it.id]=S.ans[it.id]||[])[k]={a,...coach(it.qs[k],a)};save();render();const n=$(`a-${it.id}-${k}`);n&&n.focus();return}
+ if(t.id==="diag"||t.id==="diag2")diagnose();
+ if(t.id==="prev"||t.id==="next"){const i=ORDER.indexOf((location.hash||"#rubric").slice(1));location.hash="#"+ORDER[Math.max(0,(i<0?0:i)+(t.id==="next"?1:-1))];window.scrollTo(0,0);return}
+ if(t.dataset.wm!==undefined){S.wmode=t.dataset.wm;UP=null;save();render();window.scrollTo(0,0);return}
+ if(t.id==="showScript"){S.showScript=!S.showScript;save();render();return}
+ if(t.id==="upCancel"){UP=null;render();return}
+ if(t.id==="upApply"){for(const k in UP.out)if(UP.out[k].length)S.sec[k]=UP.out[k].join("\n");UP=null;S.showScript=true;save();render();$("script")&&$("script").scrollIntoView({behavior:"smooth"});return}
+ if(t.id==="copyScript"){const txt=$("script").innerText.replace(/스크립트 복사.*$/s,"");(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>$("copyMsg").textContent="복사됨",()=>$("copyMsg").textContent="복사하지 못함. 직접 선택해 복사할 것");return}
+ if(t.id==="printRep"){printReport();return}
+ if(t.dataset.ment){openMentor(+t.dataset.ment);return}
+ if(t.id==="mfc"){$("mmodal").classList.remove("on");return}
+ if(t.id==="reset"){S=fresh();save();location.hash="#write"}
+ if(t.id==="login"){if(S.user){S.user=null;save();render()}else $("modal").classList.add("on"),$("ln").focus()}
+ if(t.id==="lc"){$("modal").classList.remove("on");$("mmsg").hidden=true;PEND=null}
+});
+document.addEventListener("input",e=>{const k=e.target.dataset.k;if(k==null)return;const id=S.cur;(S.ans[id]=S.ans[id]||[]);S.ans[id][k]={...(S.ans[id][k]||{}),a:e.target.value};save()});
+$("lf").addEventListener("submit",e=>{e.preventDefault();S.user=$("ln").value.trim();save();$("modal").classList.remove("on");$("mmsg").hidden=true;render();if(PEND){const f=PEND;PEND=null;f()}});
+$("mf").addEventListener("submit",e=>{e.preventDefault();const m=MENT[+$("msv").value];(S.mreq=S.mreq||[]).push({svc:m[2]+" · "+m[3],date:$("mdt").value});save();$("mfbody").hidden=true;$("mfs").hidden=true;$("mfok").hidden=false;$("mfok").textContent=`${m[2]} 신청 내용을 저장했습니다. 시연용 화면이라 실제로 전송되지는 않습니다.`;if(location.hash==="#mentor")render()});
+addEventListener("keydown",e=>{if(e.key==="Escape"){$("modal").classList.remove("on");$("mmodal").classList.remove("on");PEND=null}});
+addEventListener("hashchange",render);
+render();
+}
+</script>
+</body>
+</html>
