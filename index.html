@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>넥스트덱 시연 프로토타입</title>
+<meta name="theme-color" content="#0C1429">
 <link rel="icon" href="img/nextdeck.ico" sizes="any">
 <link rel="icon" type="image/png" href="img/favicon-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -15,32 +16,32 @@
    COLOUR white paper, ink #15171c band, grading red #d92d20, highlighter #ffe14d
    TYPE Pretendard throughout, weights carry hierarchy
    LAYOUT laptop: item list | editor | coach column; 720px: tabs on top, two columns; phone: one column, sticky diagnose bar */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#15171c,#eceef2);--mut:light-dark(#5b606b,#a3a8b3);--line:light-dark(#e3e5ea,#2a2e36);--pane:light-dark(#f6f7f9,#181b21);--red:light-dark(#d92d20,#ff6b5e);--hl:light-dark(#ffe14d,#6b5a00);--ok:light-dark(#0f7b4a,#4fd28f);--band:#15171c}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#0C1429,#eceef2);--mut:light-dark(#5b606b,#a3a8b3);--line:light-dark(#e3e5ea,#2a2e36);--pane:light-dark(#f6f7f9,#181b21);--red:light-dark(#d92d20,#ff6b5e);--hl:light-dark(#ffe14d,#6b5a00);--ok:light-dark(#0f7b4a,#4fd28f);--band:#0C1429;--brand:light-dark(#0055F5,#3d8bff);--sky:#00A9F5}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
 button,textarea,input{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .top{background:var(--band);color:#fff;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
-.logo i{width:22px;height:22px;border:3px solid #fff;border-radius:4px;position:relative;display:inline-block}
-.logo i::after{content:"";position:absolute;left:3px;top:6px;width:10px;height:5px;border-left:3px solid var(--red);border-bottom:3px solid var(--red);transform:rotate(-45deg)}
+.logo .mk{width:28px;height:26px;flex:none}
+.logo b{font-weight:800;background:linear-gradient(90deg,#2a7bff,#00A9F5);-webkit-background-clip:text;background-clip:text;color:transparent}
 nav{flex:1;min-width:0}
 .steps{list-style:none;margin:0;padding:0;display:flex;align-items:center}
 .steps li{display:flex}
-.steps .ln{flex:1;height:2px;background:#3a3e47;margin:0 8px;min-width:10px}
-.steps .ln.done{background:#3ddc84}
-.steps a{display:flex;align-items:center;gap:8px;color:#8a8f99;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;padding:6px 2px;min-height:44px;border-radius:8px}
+.steps .ln{flex:1;height:2px;background:#2a3654;margin:0 8px;min-width:10px}
+.steps .ln.done{background:var(--sky)}
+.steps a{display:flex;align-items:center;gap:8px;color:#8b95ad;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;padding:6px 2px;min-height:44px;border-radius:8px}
 .steps a:hover{color:#fff}
-.steps .n{width:28px;height:28px;border-radius:50%;border:2px solid #4a4f5a;display:grid;place-items:center;font-size:13px;flex:none}
-.steps a.done{color:#c9ccd3}.steps a.done .n{background:#3ddc84;border-color:#3ddc84;color:#0b2a17}
-.steps a.on{color:#fff}.steps a.on .n{background:#fff;border-color:#fff;color:#15171c}
+.steps .n{width:28px;height:28px;border-radius:50%;border:2px solid #3a4766;display:grid;place-items:center;font-size:13px;flex:none}
+.steps a.done{color:#c5cde0}.steps a.done .n{background:var(--sky);border-color:var(--sky);color:#fff}
+.steps a.on{color:#fff}.steps a.on .n{background:#0055F5;border-color:#0055F5;color:#fff}
 @media(max-width:860px){.top nav{order:3;flex-basis:100%}.steps{align-items:flex-start}.steps a{flex-direction:column;gap:4px;font-size:12px;white-space:normal;text-align:center;line-height:1.25;padding:2px 0;min-height:0}.steps li:not(.ln){max-width:74px}.steps .ln{margin:14px 2px 0;min-width:6px}}
-.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:#c9ccd3}
-.who button{background:none;border:1px solid #4a4f5a;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
-.free{background:#fff;color:#15171c;border-radius:20px;padding:4px 12px;font-weight:700;white-space:nowrap}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:#c5cde0}
+.who button{background:none;border:1px solid #3a4766;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
+.free{background:#fff;color:#0C1429;border-radius:20px;padding:4px 12px;font-weight:700;white-space:nowrap}
 .note{font-size:13px;color:var(--mut);padding:8px max(4vw,16px);border-bottom:1px solid var(--line)}
 main{padding:clamp(20px,3vw,36px) max(4vw,16px) 120px;max-width:1320px;margin:0 auto}
 h1{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
@@ -48,7 +49,8 @@ h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0}
 h3{font-size:16px;margin:0}
 .sub{color:var(--mut);margin:0 0 22px}
 .btn{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 18px;font-weight:700;min-height:44px}
-.btn.red{background:var(--red);color:#fff}
+.btn.red{background:var(--brand);color:#fff}
+.btn.red:hover:not(:disabled){background:#1f6bff}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 /* write */
@@ -177,8 +179,8 @@ mark{background:var(--hl);color:inherit;padding:0 2px}
 .pload[hidden]{display:none}
 .pload b{font-size:22px}
 .pload ol{margin:0;padding-left:20px;color:#8a8f99;font-size:15px}
-.pload li.on{color:#fff}.pload li.ok{color:#3ddc84}
-.spin{width:44px;height:44px;border-radius:50%;border:4px solid #3a3e47;border-top-color:#3ddc84;animation:sp 1s linear infinite}
+.pload li.on{color:#fff}.pload li.ok{color:#00A9F5}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #3a3e47;border-top-color:#00A9F5;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .gr{font-size:13px;font-weight:700;border-radius:20px;padding:2px 9px;white-space:nowrap;background:var(--pane)}
 .g-a{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.g-c{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.g-n{background:none;color:var(--mut)}
@@ -210,7 +212,7 @@ mark{background:var(--hl);color:inherit;padding:0 2px}
 .judge.drag .jcard{box-shadow:0 10px 24px rgb(0 0 0/.45)}
 .judge[hidden]{display:none}
 .jbub{background:#fff;color:#15171c;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.45;box-shadow:0 6px 16px rgb(0 0 0/.3)}
-.jcard{width:clamp(88px,20%,128px);min-width:88px;border-radius:12px;overflow:hidden;border:3px solid #fff;position:relative;background:#22324f}
+.jcard{width:clamp(88px,20%,128px);min-width:88px;border-radius:12px;overflow:hidden;border:3px solid #fff;position:relative;background:#16223f}
 .jcard img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
 .jcard span{position:absolute;left:0;right:0;bottom:0;background:rgb(12 13 16/.78);color:#fff;font-size:12px;font-weight:700;text-align:center;padding:3px}
 .judge.talk .jcard{border-color:#3ddc84}
@@ -239,7 +241,7 @@ mark{background:var(--hl);color:inherit;padding:0 2px}
 .script .cueline{color:var(--red);font-weight:700;font-size:14px;margin-top:14px}
 .ments{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .ment{border:1px solid var(--line);border-radius:16px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-.prem{display:inline-block;background:#ED964B;color:#14254F;font-weight:800;font-size:13px;padding:2px 10px;border-radius:999px;margin-right:8px;vertical-align:1px}
+.prem{display:inline-block;background:linear-gradient(90deg,#0055F5,#00A9F5);color:#fff;font-weight:800;font-size:13px;padding:2px 10px;border-radius:999px;margin-right:8px;vertical-align:1px}
 img.av{object-fit:cover}
 .av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;margin-bottom:6px}
 .ment small{color:var(--mut);font-size:14px}
@@ -252,10 +254,10 @@ img.av{object-fit:cover}
 .extra{display:flex;gap:4px}
 .extra a{color:#c9ccd3;text-decoration:none;font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;white-space:nowrap}
 .extra a:hover,.extra a.on{color:#fff;background:#2a2e36}
-.extra a.xm{display:inline-flex;align-items:center;gap:6px;background:#ED964B;color:#14254F;font-weight:800;padding:8px 14px;border-radius:999px;box-shadow:0 0 0 0 rgba(237,150,75,.55);animation:xmp 2.4s ease-out 3}
-.extra a.xm:hover,.extra a.xm.on{background:#f6ad6b;color:#13213F}
+.extra a.xm{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#0055F5,#00A9F5);color:#fff;font-weight:800;padding:8px 14px;border-radius:999px;box-shadow:0 0 0 0 rgba(0,169,245,.6);animation:xmp 2.4s ease-out 3}
+.extra a.xm:hover,.extra a.xm.on{background:linear-gradient(90deg,#1f6bff,#33bfff);color:#fff}
 .extra a.xm.on{box-shadow:0 0 0 2px #fff}
-@keyframes xmp{0%{box-shadow:0 0 0 0 rgba(237,150,75,.55)}70%{box-shadow:0 0 0 10px rgba(237,150,75,0)}100%{box-shadow:0 0 0 0 rgba(237,150,75,0)}}
+@keyframes xmp{0%{box-shadow:0 0 0 0 rgba(0,169,245,.55)}70%{box-shadow:0 0 0 10px rgba(0,169,245,0)}100%{box-shadow:0 0 0 0 rgba(0,169,245,0)}}
 @media(prefers-reduced-motion:reduce){.extra a.xm{animation:none}}
 @media(max-width:1240px){.top nav{order:3;flex-basis:100%}}
 @media(max-width:600px){.extra a{padding:8px 6px;font-size:13px}.extra a.xm{padding:7px 11px}.extra .xl{display:none}#uname{display:none}}
@@ -289,19 +291,21 @@ img.av{object-fit:cover}
 .tkgo{margin-top:10px;font-size:14px;font-weight:700;padding:7px 16px;border-radius:999px;background:var(--pane);color:var(--mut)}
 .tk.on .tkgo,.tk:not(:disabled) .tkgo{background:var(--c);color:#fff}
 @media(max-width:520px){.tkhead{margin:6px 0 16px}.tks{gap:10px}.tk{flex-direction:row;text-align:left;padding:14px 14px;gap:12px}.tki{width:46px;height:46px;border-radius:14px;margin:0;flex:none}.tki svg{width:24px;height:24px}.tkt{flex:1;gap:2px}.tk b{font-size:16px}.tk small{font-size:13px}.tkgo{margin:0;flex:none;padding:6px 11px;font-size:12px}}
-#ndi{position:fixed;inset:0;z-index:999;background:#000;overflow:hidden;cursor:pointer}
+#ndi{position:fixed;inset:0;z-index:999;background:#060b18;overflow:hidden;cursor:pointer}
 #ndi canvas{position:absolute;inset:0;width:100%;height:100%}
-#ndi .ndi-logo{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:.22em;font-weight:900;color:#fff;font-size:min(17vw,30vh);letter-spacing:-.03em;white-space:nowrap;transform:translate(-50%,-50%) scale(.02);opacity:0;will-change:transform,opacity,filter;text-shadow:0 1px 0 #c9d6f2,0 2px 0 #9fb4e3,0 3px 0 #7d96d1,0 4px 0 #5c78be,0 5px 0 #24479B,0 0 .12em rgba(93,150,255,.55),0 0 .4em rgba(36,71,155,.6)}
-#ndi .ndi-logo svg{width:.82em;height:.82em;flex:none;filter:drop-shadow(0 0 .08em rgba(255,255,255,.6))}
+#ndi .ndi-logo{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:.22em;font-weight:900;color:#fff;font-size:min(17vw,30vh);letter-spacing:-.03em;white-space:nowrap;transform:translate(-50%,-50%) scale(.02);opacity:0;will-change:transform,opacity,filter;text-shadow:0 1px 0 #cfe0ff,0 2px 0 #9cc2ff,0 3px 0 #5f9bff,0 4px 0 #2a78ff,0 5px 0 #0055F5,0 0 .12em rgba(0,169,245,.55),0 0 .4em rgba(0,85,245,.6)}
+#ndi .ndi-logo b{font-weight:900;color:#00A9F5}
+#ndi .ndi-logo svg{width:.9em;height:.82em;flex:none;filter:drop-shadow(0 0 .1em rgba(0,169,245,.7))}
 #ndi .ndi-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #ndi .ndi-skip{position:absolute;right:18px;bottom:16px;color:#8d95a8;font-size:13px}
 @media print{#ndi{display:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ndg" gradientUnits="userSpaceOnUse" x1="10" y1="90" x2="90" y2="10"><stop offset="0" stop-color="#0055F5"/><stop offset="1" stop-color="#00A9F5"/></linearGradient><clipPath id="ndc"><rect x="0" y="0" width="100" height="88"/></clipPath></defs></svg>
 <div id="ndi" aria-label="넥스트덱 접속 중" hidden>
   <canvas></canvas>
-  <div class="ndi-logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="7" fill="#fff"/><path d="M11 21l6 6 13-14" fill="none" stroke="#e5383b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>NextDeck</span></div>
+  <div class="ndi-logo"><svg class="mk" viewBox="2 6 92 84" aria-hidden="true"><g clip-path="url(#ndc)"><polyline points="4,104 34,30 54,72 69,40" fill="none" stroke="url(#ndg)" stroke-width="17" stroke-miterlimit="10"/></g><polygon points="90,8 82,50 56,28" fill="url(#ndg)"/></svg><span>Next<b>Deck</b></span></div>
   <div class="ndi-flash"></div>
   <div class="ndi-skip">화면을 누르면 건너뜀</div>
 </div>
@@ -316,7 +320,7 @@ intro.hidden=false;
 const DUR=2600,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let W,H,stars=[],t0,raf,done=false;
 function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
-function newStar(z){return{x:(Math.random()-.5)*W*2,y:(Math.random()-.5)*H*2,z:z,pz:z,c:Math.random()<.18?"#9cc0ff":(Math.random()<.1?"#ffd6a8":"#fff")}}
+function newStar(z){return{x:(Math.random()-.5)*W*2,y:(Math.random()-.5)*H*2,z:z,pz:z,c:Math.random()<.18?"#7fd4ff":(Math.random()<.12?"#6f9bff":"#fff")}}
 const easeIn=x=>x*x*x;
 function frame(now){
   const t=Math.min((now-t0)/DUR,1),speed=4+easeIn(Math.min(t/0.8,1))*70;
@@ -349,7 +353,7 @@ else{t0=performance.now();raf=requestAnimationFrame(frame)}
 })();
 </script>
 <header class="top">
-  <div class="logo"><i></i>NextDeck</div>
+  <div class="logo"><svg class="mk" viewBox="2 6 92 84" aria-hidden="true"><g clip-path="url(#ndc)"><polyline points="4,104 34,30 54,72 69,40" fill="none" stroke="url(#ndg)" stroke-width="17" stroke-miterlimit="10"/></g><polygon points="90,8 82,50 56,28" fill="url(#ndg)"/></svg><span>Next<b>Deck</b></span></div>
   <nav id="nav" aria-label="진행 단계"><ol class="steps">
     <li><a href="#rubric" data-v="rubric"><span class="n">1</span><span>평가표 선택</span></a></li><li class="ln"></li>
     <li><a href="#write" data-v="write"><span class="n">2</span><span>발표 스크립트 작성</span></a></li><li class="ln"></li>
@@ -492,13 +496,13 @@ function coach(q,a){
 const lastD=()=>S.hist[S.hist.length-1];
 const itemScore=id=>{const d=lastD();return d?d.items.find(x=>x.id===id):null};
 
-const TRACK={"kr-presprout-psst-example":["예비창업패키지","창업 아이디어를 사업계획으로","#2F86BC",'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>'],
- "kr-modoo":["모두의 창업","누구나 도전하는 창업 지원사업","#3DAD6A",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.6c3 .1 5.5 2 5.5 5.4"/>'],
- "kr-early":["초기창업패키지","창업 3년 이내 성장 단계","#ED964B",'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
- "contest":["공모전 · 면접 · PT","발표가 필요한 모든 무대","#DE416A",'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>']};
+const TRACK={"kr-presprout-psst-example":["예비창업패키지","창업 아이디어를 사업계획으로","#0055F5",'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>'],
+ "kr-modoo":["모두의 창업","누구나 도전하는 창업 지원사업","#00A9F5",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.6c3 .1 5.5 2 5.5 5.4"/>'],
+ "kr-early":["초기창업패키지","창업 3년 이내 성장 단계","#2a6fdb",'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+ "contest":["공모전 · 면접 · PT","발표가 필요한 모든 무대","#0C1429",'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>']};
 function vRubric(){
  app.innerHTML=`<div class="tkhead"><h1>어떤 무대를 준비하나요?</h1><p class="sub">트랙을 고르면 그 평가 기준에 맞춰 진단을 시작합니다.</p></div>
- <div class="tks">${RUBRICS.map(r=>{const k=TRACK[r.id]||[r.program,"","#24479B",""];return `<button class="tk ${r===R?"on":""}" type="button" ${r.ready?"":"disabled"} data-go="${r.ready?"write":""}" style="--c:${k[2]}"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k[3]}</svg></span><span class="tkt"><b>${esc(k[0])}</b><small>${esc(k[1])}</small></span><span class="tkgo">${r.ready?"시작하기 →":"준비 중"}</span></button>`}).join("")}</div>`;
+ <div class="tks">${RUBRICS.map(r=>{const k=TRACK[r.id]||[r.program,"","#0055F5",""];return `<button class="tk ${r===R?"on":""}" type="button" ${r.ready?"":"disabled"} data-go="${r.ready?"write":""}" style="--c:${k[2]}"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k[3]}</svg></span><span class="tkt"><b>${esc(k[0])}</b><small>${esc(k[1])}</small></span><span class="tkgo">${r.ready?"시작하기 →":"준비 중"}</span></button>`}).join("")}</div>`;
 }
 const HEAD={problem:/(문제\s*인식|문제\s*정의|problem|창업\s*배경|개발\s*동기|필요성)/i,solution:/(실현\s*가능성|solution|해결\s*방안|제품.{0,4}개요|서비스\s*개요|아이템\s*개요|개발\s*방안)/i,scaleup:/(성장\s*전략|scale\s*-?\s*up|사업화\s*전략|시장\s*진입|비즈니스\s*모델|수익\s*모델)/i,team:/(팀\s*구성|team|대표자\s*역량|조직\s*구성|인력\s*현황)/i};
 const KW={problem:/(문제|불편|고객|니즈|현황|배경|필요|어려움|낭비|페인)/g,solution:/(해결|서비스|제품|기능|기술|차별|개발|솔루션|경쟁|플랫폼|앱)/g,scaleup:/(시장|매출|수익|성장|확장|마케팅|판로|투자|목표|구독|가격|고객 확보)/g,team:/(팀|대표|구성원|경력|역량|인력|채용|파트너|협력|전공|근무)/g};
@@ -572,11 +576,11 @@ function vWrite(){
 function vWriteChoose(){
  app.innerHTML=`<div class="tkhead"><h1>발표 스크립트를 어떻게 만들까요?</h1><p class="sub">편한 방법을 고르세요. 나중에 언제든 바꿀 수 있습니다.</p></div>
  <div class="wch">
-  <button class="tk" type="button" data-wm="upload" style="--c:#2F86BC"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg></span><span class="tkt"><b>기존 내 파일 업로드하기</b><small>써 둔 사업계획서·IR덱을 올리면<br>항목별로 나눠 스크립트를 만들어요</small><small class="fmt">(pdf, docx, hwp, hwpx, ppt, pptx, txt, md)</small></span><span class="tkgo">파일 올리기 →</span></button>
-  <button class="tk" type="button" data-wm="qa" style="--c:#3DAD6A"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 16h.01"/></svg></span><span class="tkt"><b>AI와 함께 질문형 작성하기</b><small>AI 코치의 질문에 답하면서<br>항목별 내용을 직접 채워요</small></span><span class="tkgo">질문 받기 →</span></button>
+  <button class="tk" type="button" data-wm="upload" style="--c:#0055F5"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg></span><span class="tkt"><b>기존 내 파일 업로드하기</b><small>써 둔 사업계획서·IR덱을 올리면<br>항목별로 나눠 스크립트를 만들어요</small><small class="fmt">(pdf, docx, hwp, hwpx, ppt, pptx, txt, md)</small></span><span class="tkgo">파일 올리기 →</span></button>
+  <button class="tk" type="button" data-wm="qa" style="--c:#00A9F5"><span class="tki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 16h.01"/></svg></span><span class="tkt"><b>AI와 함께 질문형 작성하기</b><small>AI 코치의 질문에 답하면서<br>항목별 내용을 직접 채워요</small></span><span class="tkgo">질문 받기 →</span></button>
  </div>`;
 }
-const MENT=[["강","#24479B","강** 멘토","IR피치 · IPO","멘토링 신청",""],["김","#0f7b4a","김** 멘토","정부사업 · R&D · 서비스 고도화 · 스케일업","멘토링 신청",""],["양","#c2410c","양** 멘토","기술창업 · 벤처투자 · 사업개발 · 스케일업","멘토링 신청","img/mentor-yang.png"]];
+const MENT=[["강","#0C1429","강** 멘토","IR피치 · IPO","멘토링 신청",""],["김","#0055F5","김** 멘토","정부사업 · R&D · 서비스 고도화 · 스케일업","멘토링 신청",""],["양","#00A9F5","양** 멘토","기술창업 · 벤처투자 · 사업개발 · 스케일업","멘토링 신청","img/mentor-yang.png"]];
 function vMentor(){
  app.innerHTML=`<h1>전문 멘토단</h1><p class="sub"><span class="prem">프리미엄 서비스</span>실제 전문가와 멘토링 매칭을 진행합니다. 나에게 꼭 맞는 전문가를 찾아보세요!</p>
  <div class="ments">${MENT.map((m,i)=>`<div class="ment">${m[5]?`<img class="av" src="${m[5]}" alt="${m[2]} 사진">`:`<div class="av" style="background:${m[1]}">${m[0]}</div>`}<b>${m[2]}</b><small>${m[3]}</small><button class="btn" type="button" data-ment="${i}">${m[4]}</button></div>`).join("")}</div>
